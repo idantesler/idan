@@ -1,0 +1,36 @@
+name: Morning LinkedIn Scan
+
+# Runs every morning at 7am Israel time (UTC+3 summer / UTC+2 winter).
+# Cron uses UTC: 4am UTC = 7am IDT (summer), 5am UTC = 7am IST (winter).
+# Using 5am UTC as a safe default (arrives 7-8am depending on season).
+on:
+  schedule:
+    - cron: '0 5 * * *'   # every day at 5:00 UTC
+  workflow_dispatch:        # manual trigger for testing
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install "linkedin-api==2.3.0"
+
+      - name: Run LinkedIn scan
+        env:
+          LINKEDIN_EMAIL:    ${{ secrets.LINKEDIN_EMAIL }}
+          LINKEDIN_PASSWORD: ${{ secrets.LINKEDIN_PASSWORD }}
+          RECIPIENT_EMAIL:   ${{ secrets.RECIPIENT_EMAIL }}
+          GMAIL_USER:        ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          # Optional: override the default search queries (comma-separated)
+          # SEARCH_QUERIES:  ${{ secrets.SEARCH_QUERIES }}
+        run: python scripts/linkedin_scan.py
